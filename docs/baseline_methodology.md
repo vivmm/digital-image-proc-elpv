@@ -16,7 +16,7 @@ Both baselines use the same data loading and split, defined in [elpv_common.py](
 - **Dataset**: ELPV, 2,624 grayscale cells of 300×300 px from 44 modules. Each cell has a module type (mono or poly) and a defect probability p ∈ {0, 0.33, 0.67, 1.0}.
 - **Label classes**: p is mapped to a class index 0–3 (`cls = round(3p)`); the 0.3333/0.6666 values in `labels.csv` are snapped to exact levels.
 - **Binary view** (as in the paper, Table 2): a cell is *defective* if p > 0, otherwise *functional*. The two uncertain levels (0.33 and 0.67) get a **confidence weight** equal to p; confident labels (0 and 1) get weight 1.
-- **Split**: one fixed 75/25 train/test split (1,968 / 656 cells), stratified jointly by module type and class, seed 42. It is created in [01_eda](../notebooks/01_eda.ipynb) and saved to `outputs/split.csv`. Every method reads this file, so all results use the same test cells.
+- **Split**: one fixed 75/25 train/test split (1,968 / 656 cells), stratified jointly by module type and class, seed 42. It is created in [01_eda](../notebooks/01_eda.ipynb) and saved to `data/split.csv`. Every method reads this file, so all results use the same test cells.
 - The test set is used **only** for the final evaluation. All tuning and early stopping happen inside the training set.
 
 ## 2. CNN baseline: VGG-19

@@ -70,7 +70,7 @@ Optional: feed the cleaned images (Step 2) into ResNet-18 to see whether cleanin
 
 These apply to every method:
 
-- **Same split**: [outputs/split.csv](../outputs/split.csv) from `01_eda`. If time allows, use 5-fold stratified CV with the same folds for all methods.
+- **Same split**: [data/split.csv](../data/split.csv) from `01_eda`. If time allows, use 5-fold stratified CV with the same folds for all methods.
 - **Same label setup**: pick one main formulation (4-class, or binary functional vs. defective) for the headline table. Regression on the defect probability (as the paper did) can be a secondary result.
 - **Imbalance**: class-weighted loss (DL) or class weights (SVM).
 - **Augmentation (DL)**: flips and 90° rotations (cells are symmetric), mild brightness/contrast changes, small shifts. No color jitter, since images are grayscale.
