@@ -218,3 +218,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Dataset (cloned from github.com/zae-bayern/elpv-dataset)
+data\elpv-dataset
+# Training outputs
+outputs/
