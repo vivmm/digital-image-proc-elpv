@@ -54,23 +54,42 @@ This follows the best-performing configuration in the paper (Sec. 3.1 and 4.3). 
 ### Pipeline
 
 1. **Preprocessing**: none. The paper's best configuration uses no masking of busbars or cell borders.
-2. **Keypoints**: KAZE detector with OpenCV defaults (threshold 0.001).
-3. **Descriptors**: OpenCV VGG descriptor, 120-d variant (`VGG_120`), with the default scale factor 6.25 recommended for KAZE keypoints. Descriptors are cached in `outputs/baseline_svm/`.
-4. **Codebook**: mini-batch k-means with K = 64 clusters, fitted on up to 100,000 descriptors sampled from training images only.
+2. **Keypoints**: KAZE detector, OpenCV defaults except the detection threshold, which is searched (see *Setup search*).
+3. **Descriptors**: OpenCV VGG descriptor, 120-d variant (`VGG_120`), with the default scale factor 6.25 recommended for KAZE keypoints. Descriptors are cached per threshold in `outputs/baseline_svm/`.
+4. **Codebook**: mini-batch k-means with K clusters (K searched), fitted on up to 100,000 descriptors sampled from training images only.
 5. **VLAD encoding**: for each cluster, sum the residuals of the assigned descriptors to the cluster center; then power normalization (ρ = 0.5) and L2 normalization. A cell with no keypoints gets an all-zero vector.
-6. **Robustness**: 5 codebooks, each fitted on a different random 80% of the training images with a different seed. The 5 VLAD vectors are concatenated (5 × 64 × 120 = 38,400 dims).
-7. **PCA whitening**: fitted on the training set, keeping 99% of the variance, followed by L2 normalization.
+6. **Robustness**: 5 codebooks, each fitted on a different random 80% of the training images with a different seed. The 5 VLAD vectors are concatenated (5 × K × 120 dims, e.g. 38,400 for K = 64).
+7. **PCA**: fitted on the training set, then L2 normalization. Whether to whiten, and how many components to keep, is searched.
 8. **Classifier**: linear SVM (`LinearSVC`, Liblinear), L2 penalty, squared hinge loss.
+
+### Setup search
+
+With the defaults (threshold 0.001, K = 64, whitened PCA at 99% variance) a first run reached only 68.4% accuracy, far below the paper's 82.4%. Two causes showed up:
+
+- **Whitening 1,656 components fitted on 1,968 cells** scales near-noise components up to the size of useful ones. The SVM then overfits (98% train accuracy, large C).
+- **Too few keypoints** at the default threshold: about 50 per mono cell, and 113 cells with none.
+
+The notebook therefore tries every combination of:
+
+| Setting | Values |
+|---|---|
+| KAZE threshold | 0.001 (default), 0.0003, 0.0001 |
+| K | 32, 64, 128 |
+| PCA | `whiten99` (whitened, 99% variance), `pca99` (not whitened, 99% variance), `whiten512` (whitened, top 512 components) |
+
+Each of the 27 setups gets its own C search. The setup with the best inner 5-fold CV macro-F1 on the training set is used for the test evaluation. The test set plays no part in choosing it. All results are saved to `outputs/baseline_svm/setup_search.csv`, and the winner to `chosen_setup.csv`.
 
 ### Training
 
 - **Labels**: binary, functional (p = 0) vs. defective (p > 0).
 - **Sample weights**: confidence weight × inverse-class weight c_j = S / (2 n_j).
-- **Tuning**: C ∈ {10⁻², 10⁻¹, …, 10⁶}, chosen by stratified 5-fold CV on the training set, scored by macro-F1 (the paper's "average F1").
+- **Tuning**: C ∈ {10⁻³, 10⁻², …, 10⁴}, chosen together with the setup by stratified 5-fold CV on the training set, scored by macro-F1 (the paper's "average F1"). The paper's grid goes up to 10⁶, but Liblinear barely converges at such large C, and those values only win in the overfitting whitened setups.
 
 ### Choices not specified in the paper
 
-The VLAD codebook size (K = 64 here), the size of each codebook's training subset (80%), the number of descriptors sampled for k-means (100,000), and the PCA variance cut-off (99%, to avoid amplifying near-zero components during whitening).
+The KAZE threshold, VLAD codebook size and PCA setting (all searched, see above), the size of each codebook's training subset (80%), and the number of descriptors sampled for k-means (100,000).
+
+Codebooks and PCA are fitted once on the full training set, before the CV split. They are unsupervised, so this leaks no labels, but it makes the CV scores slightly optimistic.
 
 ## 4. Evaluation
 
@@ -99,9 +118,11 @@ To be filled in after both notebooks have been run in full.
 |---|---|---|---|---|---|
 | VGG-19 (4-class) | all | | | | 88.42% |
 | VGG-19 (binary @0.5) | all | | | | |
-| SVM (binary) | all | | | | 82.44% |
-| SVM (binary) | mono | | | | ROC AUC 93.96% |
-| SVM (binary) | poly | | | | ROC AUC 83.24% |
+| SVM (binary) | all | 78.81% (w: 81.83%) | 77.78% (w: 80.26%) | 85.06% (w: 87.90%) | 82.44% (F1 82.52%, AUC 88.51%) |
+| SVM (binary) | mono | 79.85% (w: 84.56%) | 78.93% (w: 83.44%) | 85.20% (w: 88.95%) | ROC AUC 93.96% |
+| SVM (binary) | poly | 78.09% (w: 79.94%) | 76.99% (w: 78.01%) | 84.88% (w: 86.96%) | ROC AUC 83.24% |
+
+SVM setup chosen by the search: KAZE threshold 0.0001, K = 128, PCA at 99% variance without whitening (1,801 dims), C = 1; CV macro-F1 0.799. "w" = weighted by the confidence weights. The default setup (threshold 0.001, K = 64, whitened) scored 68.4% accuracy on the same test set.
 
 Paper reference for the SVM confusion matrices (Fig. 9, KAZE/VGG): functional / defective recall of 83.8 / 87.3% (mono), 72.8 / 72.8% (poly) and 77.5 / 78.8% (all).
 
