@@ -112,17 +112,30 @@ Each notebook writes `test_predictions.csv` and `test_metrics.csv` to `outputs/b
 
 ## 5. Results
 
-To be filled in after both notebooks have been run in full.
+All results are on the same 656 test cells.
 
-| Method | Subset | Accuracy | Macro-F1 | ROC AUC | Paper accuracy |
+| Method | Subset | Accuracy | Macro-F1 | ROC AUC | Paper |
 |---|---|---|---|---|---|
-| VGG-19 (4-class) | all | | | | 88.42% |
-| VGG-19 (binary @0.5) | all | | | | |
+| VGG-19 (binary @0.5) | all | 88.57% | 81.78% | 92.33% | 88.42% accuracy |
+| VGG-19 (binary @0.5) | mono | 86.19% | 81.93% | 92.63% | |
+| VGG-19 (binary @0.5) | poly | 90.21% | 81.63% | 92.84% | |
+| VGG-19 (4-class) | all | 66.92% | 50.59% | — | |
+| VGG-19 (4-class) | mono | 56.34% | 48.04% | — | |
+| VGG-19 (4-class) | poly | 74.23% | 51.41% | — | |
 | SVM (binary) | all | 78.81% (w: 81.83%) | 77.78% (w: 80.26%) | 85.06% (w: 87.90%) | 82.44% (F1 82.52%, AUC 88.51%) |
 | SVM (binary) | mono | 79.85% (w: 84.56%) | 78.93% (w: 83.44%) | 85.20% (w: 88.95%) | ROC AUC 93.96% |
 | SVM (binary) | poly | 78.09% (w: 79.94%) | 76.99% (w: 78.01%) | 84.88% (w: 86.96%) | ROC AUC 83.24% |
 
-SVM setup chosen by the search: KAZE threshold 0.0001, K = 128, PCA at 99% variance without whitening (1,801 dims), C = 1; CV macro-F1 0.799. "w" = weighted by the confidence weights. The default setup (threshold 0.001, K = 64, whitened) scored 68.4% accuracy on the same test set.
+**VGG-19.** The binary accuracy (88.57%) matches the paper's 88.42%, so the paper's figure is most likely binary accuracy, not 4-class. Binary macro-F1 is computed from `test_predictions.csv` to match the SVM's metric; the notebook's `f1_binary@0.5` (81.57% for all cells) is the F1 of the defective class only. Other results:
+
+- **Binary recall**: functional 95.5%, defective 66.3% (all); mono 95.9 / 66.9%; poly 95.2 / 65.8%. At the 0.5 threshold the model leans towards "functional".
+- **Share predicted defective, by true p** (all): 4.5% (p = 0), 25.7% (p = 0.33), 46.2% (p = 0.67), 86.0% (p = 1). Most missed defects are the uncertain p = 0.33 and 0.67 cells.
+- **4-class F1 per level** (all): 0.785 (p = 0), 0.225 (p = 0.33), 0.200 (p = 0.67), 0.813 (p = 1). The two uncertain levels are the weak spot.
+- **MAE on probability**: 0.164 (all), 0.190 (mono), 0.147 (poly).
+- **Training**: stage 1 stopped after 17 epochs (best at epoch 7, val loss 0.100); stage 2 stopped after 50 epochs (best at its 40th epoch, val loss 0.054). Roughly 1 min per fine-tune epoch on an RTX 5050 Laptop GPU.
+- Unlike the paper and the SVM, poly cells come out easier than mono here on accuracy, while ROC AUC is about the same for both.
+
+**SVM.** Setup chosen by the search: KAZE threshold 0.0001, K = 128, PCA at 99% variance without whitening (1,801 dims), C = 1; CV macro-F1 0.799. "w" = weighted by the confidence weights. The default setup (threshold 0.001, K = 64, whitened) scored 68.4% accuracy on the same test set.
 
 Paper reference for the SVM confusion matrices (Fig. 9, KAZE/VGG): functional / defective recall of 83.8 / 87.3% (mono), 72.8 / 72.8% (poly) and 77.5 / 78.8% (all).
 
@@ -130,7 +143,7 @@ Paper reference for the SVM confusion matrices (Fig. 9, KAZE/VGG): functional / 
 
 - **Different split and seeds.** The paper's exact train/test cells are not published, so a gap of a few points is expected.
 - **Unstated details.** The choices listed under each method above may shift results slightly.
-- **Accuracy definition.** It is not fully clear whether the paper's 88.42% is 4-class or binary accuracy. Both are reported here; check which one matches before comparing.
+- **Accuracy definition.** The paper does not say outright whether its 88.42% is 4-class or binary accuracy. Our VGG-19 binary accuracy (88.57%) matches it closely while 4-class accuracy (66.92%) is far off, so binary is the likely reading. Both are still reported.
 - **Accuracy hides minority classes.** The p = 0 and p = 1 classes dominate, so macro-F1 and per-class scores for p = 0.33 and 0.67 should always be read alongside accuracy.
 
 ## 7. Reproducing
