@@ -47,6 +47,8 @@ Do this first, so later results can be checked against known numbers (Deitsch et
 | **ResNet-18** | ImageNet-pretrained, fully fine-tuned | Value of transfer learning. Small enough for a GTX 16xx GPU |
 | **CLIP** (ViT-B/32 or B/16) | Frozen image encoder + linear head or SVM | Whether a general foundation model transfers to EL images |
 
+CLIP is done in [04_clip_linear_probe](../notebooks/04_clip_linear_probe.ipynb). Full details: [clip_methodology.md](clip_methodology.md). The best probe (ViT-B/16 + linear SVM, chosen by CV) reaches **83.08%** binary accuracy (macro-F1 82.11%, ROC AUC 90.68%) and **75.00%** 4-class accuracy (macro-F1 57.59%). That beats our hand-crafted SVM baseline and our VGG-19 4-class result. Zero-shot is not usable: 47% accuracy, with almost every cell called defective.
+
 Notes:
 
 - **CLIP zero-shot** (text prompts like "a cracked solar cell") is worth one run as a side result, but expect it to be weak. EL images are far from CLIP's training data. The main CLIP result should be the linear probe.
@@ -83,6 +85,21 @@ These apply to every method:
 - Results split by **mono vs. poly** (the paper found poly harder).
 - **Cost**: training time, inference time per image, model size / number of parameters. This is where the SVM is likely to win.
 - Example errors per method (which cells each one gets wrong).
+
+## Results so far
+
+Test set (656 cells, fixed split). Binary = functional (p = 0) vs. defective (p > 0), unweighted.
+
+| Method | Notebook | 4-class acc | 4-class macro-F1 | Binary acc | Binary macro-F1 | ROC AUC |
+|---|---|---|---|---|---|---|
+| VGG-19 fine-tuned (paper: 88.42%) | [02](../notebooks/02_baseline_vgg19.ipynb) | 66.92% | 50.59% | 88.57%* | 81.57%* | 92.33%* |
+| KAZE/VGG + VLAD + SVM (paper: 82.44%) | [03](../notebooks/03_baseline_svm.ipynb) | — | — | 78.81% | 77.78% | 85.06% |
+| CLIP ViT-B/16, frozen + linear SVM | [04](../notebooks/04_clip_linear_probe.ipynb) | **75.00%** | **57.59%** | **83.08%** | **82.11%** | 90.68% |
+| CLIP ViT-B/16, zero-shot | [04](../notebooks/04_clip_linear_probe.ipynb) | — | — | 47.26% | 38.79% | 73.22% |
+
+\* VGG-19's binary numbers threshold the predicted probability at 0.5, so p = 0.33 cells count as functional there. They are not directly comparable to the p > 0 rows, and its F1 is the defective-class F1, not macro-F1.
+
+The CLIP row uses the binary-task probe for the binary columns and the 4-class probe for the 4-class columns (both ViT-B/16 + linear SVM). For all cells, CLIP's binary probe is conservative: 92.6% recall on functional cells but only 70.3% on defective ones. Recall on the uncertain levels p = 0.33 and 0.67 stays low for every method.
 
 ## Possible extensions (if time allows)
 

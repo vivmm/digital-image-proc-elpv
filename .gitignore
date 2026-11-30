@@ -224,3 +224,4 @@ data/elpv-dataset/
 
 # Training outputs
 outputs/
+*.pptx
